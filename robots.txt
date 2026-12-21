@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /app/
+Disallow: /promo/
 
 Sitemap: https://dualbudget.github.io/sitemap.xml
-Disallow: /promo/
