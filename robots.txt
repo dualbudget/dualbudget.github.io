@@ -3,3 +3,4 @@ Allow: /
 Disallow: /app/
 
 Sitemap: https://dualbudget.github.io/sitemap.xml
+Disallow: /promo/
