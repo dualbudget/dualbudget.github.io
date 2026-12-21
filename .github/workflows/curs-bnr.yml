@@ -1,0 +1,47 @@
+name: Curs BNR
+on:
+  schedule:
+    - cron: "17 11,14 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  curs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descarcă cursul (BNR, rezervă BCE)
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, xml.etree.ElementTree as ET
+          def get(u):
+              q = urllib.request.Request(u, headers={"User-Agent": "DualBudget-curs/1.0 (+https://dualbudget.github.io)"})
+              return urllib.request.urlopen(q, timeout=30).read()
+          def bnr():
+              x = get("https://www.bnr.ro/nbrfxrates.xml")
+              ns = {"b": "http://www.bnr.ro/xsd"}
+              cube = ET.fromstring(x).find(".//b:Cube", ns)
+              r = {e.get("currency"): float(e.text) / int(e.get("multiplier", "1")) for e in cube.findall("b:Rate", ns)}
+              return {"src": "BNR", "date": cube.get("date"), "EUR": round(r["EUR"], 4), "USD": round(r["USD"], 4)}
+          def bce():
+              x = get("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml")
+              ns = {"e": "http://www.ecb.int/vocabulary/2002-08-01/eurofxref"}
+              cube = ET.fromstring(x).find(".//e:Cube[@time]", ns)
+              r = {e.get("currency"): float(e.get("rate")) for e in cube.findall("e:Cube", ns)}
+              return {"src": "BCE", "date": cube.get("time"), "EUR": round(r["RON"], 4), "USD": round(r["RON"] / r["USD"], 4)}
+          try:
+              o = bnr()
+          except Exception as e:
+              print("BNR indisponibil:", repr(e)[:200])
+              o = bce()
+          json.dump(o, open("app/curs.json", "w"))
+          print(o)
+          PY
+      - name: Salvează dacă s-a schimbat
+        run: |
+          git add app/curs.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Curs BNR $(python3 -c 'import json;print(json.load(open("app/curs.json"))["date"])')"
+          git push

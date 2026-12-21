@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /app/
 
-Sitemap: https://apsandru.github.io/dualbudget.github.io/sitemap.xml
+Sitemap: https://dualbudget.github.io/sitemap.xml
